@@ -116,18 +116,18 @@ function lay(o){
  const nl=()=>{y+=GAP;if(y>END){pages.push([]);y=TOP}};
  const add=(w,x,z,b,c)=>pages.at(-1).push({w,x,y:y-(notes?5:5*k),s:z,b,c});
  if(o.num.trim()){const a='Ans:-'+o.num.trim(),z=side?Math.min(s,s*140/wid(a,s,h)):notes?s*1.1:s*1.16;add(a,side?16:notes?L:95,z,1,notes&&RED);if(!side)nl()}
- let ps=clean(o.text).split(/\n+/).map(p=>p.trim()).filter(Boolean);
+ let ps=clean(o.text).trim().split('\n').map(p=>p.trim()); // an empty line stays an empty line on the page
  if(ps.length>1&&ps[0].length<70&&!/[.,;]$/.test(ps[0])&&!(notes&&/:-?$/.test(ps[0]))){
   const z=s*(notes?1.3:1.14),sp=z*.34,lines=[[]];let x=0;
   for(const w of ps.shift().split(/\s+/)){const q=wid(w,z,h);if(x+q>R-L-20&&x){lines.push([]);x=0}lines.at(-1).push([w,q]);x+=q+sp}
   for(const l of lines){const t=l.reduce((a,v)=>a+v[1]+sp,-sp);let x=L+(R-L-t)/2;pages.at(-1).push({u:1,x:x-8,x2:x+t+8,y:y+(notes?6:8)});for(const[w,q]of l){add(w,x,z,1);x+=q+sp}nl()}
  }
  const r=rng(seed+99);
- let was=false,after=false;for(let p of ps){let col,b,ind=0;
-  if(notes){const lab=/^(\([a-z\d]{1,3}\)|[a-z\d]{1,2}[.)])\s+/i.exec(p),dot=/^-\s+/.exec(p),sub=p.length<60&&/:-?$/.test(p);if(sub&&was)nl();was=true;const first=after&&!dot&&!sub;after=sub;
+ let was=false,after=false,gap=false;for(let p of ps){if(!p){if(pages.at(-1).length)nl();gap=true;continue}let col,b,ind=0;
+  if(notes){const lab=/^(\([a-z\d]{1,3}\)|[a-z\d]{1,2}[.)])\s+/i.exec(p),dot=/^-\s+/.exec(p),sub=p.length<60&&/:-?$/.test(p);if(sub&&was&&!gap)nl();was=true;const first=after&&!dot&&!sub;after=sub;
    if(dot){pages.at(-1).push({dot:1,x:66,y:y-18});p=p.slice(dot[0].length)}
    if(lab&&!real){const z=Math.min(s,s*82/wid(lab[1],s,h));add(lab[1],14,z,0,sub&&RED);p=p.slice(lab[0].length)}
-   if(sub){col=RED;p=p.replace(/\s*:-?$/,' :-');pages.at(-1).push({u:1,x:L-6,x2:Math.min(R,L+wid(p,s,h)+s*.3),y:y+5,c:RED})}if(real&&first)ind=R*.26}
+   if(sub){col=RED;p=p.replace(/\s*:-?$/,' :-');pages.at(-1).push({u:1,x:L-6,x2:Math.min(R,L+wid(p,s,h)+s*.3),y:y+5,c:RED})}if(real&&first)ind=R*.26}gap=false;
   let x=L+ind+(notes||/^([-\d(]|[a-z]\))/i.test(p)&&!/^\w{3}/.test(p)?0:60),fresh=true;
   for(let w of p.split(/\s+/)){
    let q=wid(w,s,h);
