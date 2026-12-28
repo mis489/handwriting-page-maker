@@ -44,14 +44,15 @@ figcaption{display:flex;justify-content:space-between;align-items:center;margin-
 <section class="form">
 <div><h1>Handwriting page maker</h1><p class="soft">Answer number aur text daalo, page apne aap likh jayega.</p></div>
 <label>Answer number<input id="num" inputmode="numeric" maxlength="6" value="01"></label>
-<label>Answer<textarea id="text" placeholder="Yahan answer paste karo. Pehli line heading ban jayegi."></textarea></label>
+<label>Answer<textarea id="text" placeholder="Yahan answer paste karo. Pehli line title ban jayegi."></textarea></label>
+<p class="soft">Heading ke end mein <b>:-</b> lagao, jaise <b>(i) Introduction :-</b></p>
 <p class="soft">Kai answer ek saath: har answer se pehle alag line mein <b>Ans 2</b>, <b>Ans 3</b> likho. Sab ek hi PDF mein aayenge.</p>
 <div class="row"><button class="go" id="pdf">PDF download karo</button><button id="save">Images download karo</button><button id="next">Agla answer</button><button id="clear">Text hatao</button></div>
 <p id="msg" role="status" class="soft"></p>
 <div class="row">
-<label>Likhai<select id="hand"><option value="own">Meri apni</option><option value="Pen5" selected>Student</option><option value="Pen6">Tez likhai</option><option value="Pen7">Patli likhai</option><option value="Pen4">Judi hui</option><option value="Pen1">Tirchhi</option><option value="Pen2">Cursive</option><option value="Pen3">Seedhi</option></select></label>
+<label>Likhai<select id="hand"><option value="own">Meri apni</option><option value="Pen8" selected>Saaf notes</option><option value="Pen5">Student</option><option value="Pen6">Tez likhai</option><option value="Pen7">Patli likhai</option><option value="Pen4">Judi hui</option><option value="Pen1">Tirchhi</option><option value="Pen2">Cursive</option><option value="Pen3">Seedhi</option></select></label>
 <label>Pen<select id="ink"><option value="#26285a">Neeli</option><option value="#22222a">Kaali</option></select></label>
-<label>Page<select id="paper"><option value="copy" selected>Copy wala</option><option value="spiral">Spiral</option><option value="margin">Margin wala</option></select></label>
+<label>Page<select id="paper"><option value="real" selected>Asli copy photo</option><option value="notes">Laal margin notes</option><option value="copy">Copy wala</option><option value="spiral">Spiral</option><option value="margin">Margin wala</option></select></label>
 </div>
 <div class="row">
 <label>Likhai ka size<input type="range" id="size" min="34" max="54" value="42"></label>
@@ -82,61 +83,74 @@ figcaption{display:flex;justify-content:space-between;align-items:center;margin-
 <script>
 {
 const $=i=>document.getElementById(i),W=1240,Z=1.5,ids=['num','text','hand','ink','paper','size','mess','pno','date'];
-const geo=p=>p==='copy'?{H:1754,GAP:56,TOP:204,END:1665,L:200,R:1212,k:.78}:{H:1900,GAP:74,TOP:190,END:1892,L:p==='margin'?190:150,R:W-28,k:1};
+const geo=p=>p==='real'?{H:1754,GAP:52,TOP:190,END:1735,L:128,R:1212,k:.84}:p==='notes'?{H:1754,GAP:50,TOP:206,END:1712,L:130,R:1216,k:.8}:p==='copy'?{H:1754,GAP:56,TOP:204,END:1665,L:200,R:1212,k:.78}:{H:1900,GAP:74,TOP:190,END:1892,L:p==='margin'?190:150,R:W-28,k:1};
 const CH=[...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;-()\'"?!/&'];
-const SAMPLE=`Twentieth-century English literature
-This article is focused on English-language literature rather than the literature of England, so that it includes writers from Scotland, Wales, and the whole of Ireland, as well as literature in English from former British colonies. It also includes, to some extent, the United States, though the main article for that is American literature.
+const SAMPLE=`(i) Introduction :-
+This article is focused on English-language literature rather than the literature of England, so that it includes writers from Scotland, Wales, and the whole of Ireland, as well as literature in English from former British colonies.
+(ii) Modernism :-
 Modernism is a major literary movement of the first part of the twentieth-century. The term Postmodern literature is used to describe certain tendencies in post-World War II literature.
-Irish writers were especially important in the twentieth-century, including James Joyce and later Samuel Beckett, both central figures in the Modernist movement. Americans, like poets T. S. Eliot and Ezra Pound and novelist William Faulkner, were other important modernists. British modernists include Joseph Conrad, E. M. Forster, Dorothy Richardson, Virginia Woolf, and D. H. Lawrence. In the mid-twentieth-century major writers started to appear in the various countries of the British Commonwealth, including several Nobel laureates.`;
+(iii) Irish Writers :-
+Irish writers were especially important in the twentieth-century, including James Joyce and later Samuel Beckett, both central figures in the Modernist movement.
+(iv) American Modernists :-
+Americans, like poets T. S. Eliot and Ezra Pound and novelist William Faulkner, were other important modernists.
+(v) British Modernists :-
+British modernists include Joseph Conrad, E. M. Forster, Dorothy Richardson, Virginia Woolf, and D. H. Lawrence.`;
 let seed=7,own={},cur='a',strokes=[],blobs=[],run=0,timer,dl=null;
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const say=t=>$('msg').textContent=t;
 const clean=t=>t.replace(/!?\[([^\]]*)\]\((?:[^()\s]|\([^()]*\))*\)/g,'$1').replace(/\[\d+\]/g,'').replace(/[*_]{2,}|^#+\s*/gm,'').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\u2013\u2014]/g,'-').replace(/\u2026/g,'...').replace(/\u2022/g,'-').replace(/^heading\s*:-?\s*/i,'');
+// neat round print letters, drawn as pen strokes: [width, path], baseline 0, capitals 140 high
+const NEAT={"a":[66,"M60 -70C46 -98 4 -94 4 -45C4 4 48 4 60 -32M61 -90L62 0"],"b":[66,"M6 -140L6 -2M6 -50C16 -96 66 -94 66 -45C66 5 14 6 6 -28"],"c":[60,"M58 -74C44 -98 4 -94 4 -45C4 4 44 6 61 -16"],"d":[64,"M60 -62C48 -98 4 -92 4 -44C4 6 48 4 60 -30M62 -140L62 0"],"e":[60,"M5 -46L59 -48C61 -102 4 -106 4 -44C4 6 44 6 61 -16"],"f":[50,"M58 -126C48 -148 25 -142 25 -108L25 0M2 -84L50 -86"],"g":[64,"M60 -66C46 -98 4 -92 4 -46C4 0 46 0 60 -30M62 -90L62 22C62 60 22 62 23 38C24 20 50 10 74 0"],"h":[58,"M6 -140L6 0M6 -50C16 -94 57 -98 57 -56L57 0"],"i":[8,"M5 -88L5 0M5 -126a5 5 0 1 0 .1 0"],"j":[28,"M25 -88L25 26C25 58 0 58 0 36M25 -126a5 5 0 1 0 .1 0"],"k":[56,"M6 -140L6 0M52 -88L8 -42L56 0"],"l":[8,"M5 -140L5 0"],"m":[94,"M6 -90L6 0M6 -50C12 -94 50 -98 50 -56L50 0M50 -50C56 -94 93 -98 93 -56L93 0"],"n":[57,"M6 -90L6 0M6 -50C16 -94 56 -98 56 -56L56 0"],"o":[68,"M36 -92C-7 -92 -7 2 34 2C78 2 78 -92 36 -92"],"p":[66,"M6 -90L6 54M6 -52C16 -98 66 -94 66 -45C66 6 14 4 6 -28"],"q":[66,"M60 -66C46 -98 4 -92 4 -46C4 0 46 0 60 -30M62 -90L62 54L76 38"],"r":[42,"M6 -90L6 0M6 -46C10 -76 26 -96 46 -84"],"s":[54,"M50 -78C40 -98 6 -94 8 -68C10 -42 54 -52 54 -22C54 6 10 6 2 -14"],"t":[48,"M24 -132L24 0M0 -90L50 -91"],"u":[58,"M6 -90L6 -34C6 8 50 6 56 -32M56 -90L57 0"],"v":[54,"M4 -90C6 -50 14 -10 28 0C44 -10 54 -50 52 -90"],"w":[88,"M10 -90C-2 -44 4 0 24 0C42 0 46 -30 46 -60C46 -30 50 0 68 0C92 0 94 -60 80 -92"],"x":[56,"M4 -90L55 0M55 -90L4 0"],"y":[58,"M6 -90L6 -42C6 -2 48 -4 56 -34M56 -90L56 22C56 60 16 62 17 38C18 20 46 10 68 0"],"z":[58,"M4 -88L54 -88L4 -1L58 -1"],"A":[80,"M2 0C12 -50 28 -140 42 -140C54 -140 66 -50 78 0M14 -50L68 -50"],"B":[74,"M8 -140L8 0M4 -138C74 -150 70 -76 10 -76C86 -78 84 6 4 0"],"C":[78,"M76 -114C56 -154 4 -146 4 -70C4 8 56 12 79 -24"],"D":[84,"M10 -138L10 0M0 -138C104 -150 106 12 0 0"],"E":[66,"M66 -138L8 -138L8 0L68 0M8 -72L56 -72"],"F":[64,"M66 -138L8 -138L8 0M8 -72L54 -72"],"G":[82,"M76 -114C56 -154 4 -146 4 -70C4 8 70 14 76 -54L46 -54M76 -54L78 4"],"H":[90,"M12 -132C20 -146 28 -138 28 -120L28 -16C28 4 3 5 4 -16C6 -46 50 -66 78 -70M78 -140L78 -14C78 0 88 2 94 -8"],"I":[52,"M2 -138L50 -138M26 -138L26 0M2 0L50 0"],"J":[62,"M12 -138L66 -138M44 -138L44 -30C44 8 4 6 2 -24"],"K":[74,"M8 -140L8 0M70 -140L10 -64L75 0"],"L":[66,"M8 -140L8 0L66 0"],"M":[98,"M6 0L10 -138L50 -46L90 -138L95 0"],"N":[80,"M8 0L8 -138L74 0L74 -138"],"O":[96,"M48 -142C-12 -142 -12 2 46 2C108 2 108 -142 48 -142"],"P":[70,"M8 -140L8 0M4 -138C86 -150 86 -58 8 -62"],"Q":[96,"M48 -142C-12 -142 -12 2 46 2C108 2 108 -142 48 -142M58 -34L94 10"],"R":[78,"M8 -140L8 0M4 -138C86 -150 86 -62 10 -66L78 0"],"S":[72,"M66 -116C50 -154 4 -144 8 -106C12 -68 72 -82 72 -36C72 10 14 10 2 -22"],"T":[80,"M0 -138L80 -138M40 -138L40 0"],"U":[80,"M8 -140L8 -44C8 14 74 14 74 -44L74 -140"],"V":[78,"M2 -140L39 0L77 -140"],"W":[110,"M2 -140L28 0L55 -100L82 0L108 -140"],"X":[76,"M4 -140L74 0M74 -140L4 0"],"Y":[74,"M2 -140L37 -66M72 -140L37 -66L37 0"],"Z":[74,"M4 -138L70 -138L2 0L74 0"],"0":[66,"M34 -138C-7 -138 -7 0 33 0C75 0 75 -138 34 -138"],"1":[34,"M4 -112L24 -138L24 0"],"2":[66,"M5 -108C10 -150 66 -146 60 -98C56 -64 20 -30 4 0L66 0"],"3":[64,"M6 -124C24 -150 62 -138 58 -104C56 -82 38 -76 24 -76C50 -78 66 -60 62 -34C56 6 12 6 2 -20"],"4":[70,"M44 -138L4 -44L70 -44M52 -80L52 0"],"5":[64,"M60 -138L14 -138L9 -80C34 -96 64 -80 62 -44C60 4 16 8 2 -18"],"6":[64,"M50 -138C16 -120 4 -80 4 -44C4 10 62 10 62 -40C62 -84 14 -84 6 -44"],"7":[64,"M2 -138L62 -138L24 0"],"8":[64,"M54 -118C44 -148 6 -142 10 -110C14 -78 62 -76 60 -34C58 8 4 8 4 -34C4 -74 54 -80 54 -118"],"9":[64,"M60 -100C54 -148 4 -146 4 -98C4 -54 54 -56 60 -100L58 0"],".":[12,"M6 -8a5 5 0 1 0 .1 0"],",":[16,"M10 -8C14 4 8 14 0 20"],":":[12,"M6 -70a5 5 0 1 0 .1 0M6 -14a5 5 0 1 0 .1 0"],";":[16,"M10 -70a5 5 0 1 0 .1 0M10 -8C14 4 8 14 0 20"],"-":[44,"M2 -52L42 -53"],"(":[30,"M30 -146C-2 -110 -2 -26 30 8"],")":[30,"M2 -146C34 -110 34 -26 2 8"],"'":[10,"M6 -142C8 -132 4 -122 1 -116"],"\"":[28,"M6 -142L4 -118M24 -142L22 -118"],"?":[58,"M4 -112C8 -150 62 -146 56 -104C52 -76 28 -74 28 -40M28 -10a5 5 0 1 0 .1 0"],"!":[10,"M5 -140L5 -40M5 -10a5 5 0 1 0 .1 0"],"/":[56,"M54 -142L2 6"],"&":[78,"M76 0C40 -40 14 -84 18 -112C22 -144 58 -140 52 -110C46 -82 4 -66 4 -34C4 10 62 8 72 -46"],"=":[56,"M4 -66L54 -66M4 -36L54 -36"],"+":[56,"M4 -52L54 -52M29 -78L29 -26"],"%":[80,"M70 -138L8 0M20 -138a16 18 0 1 0 .1 0M60 -36a16 18 0 1 0 .1 0"]};for(const c in NEAT){const p=new Path2D;p.addPath(new Path2D(NEAT[c][1]),{a:1.18});NEAT[c].p=p;NEAT[c][0]*=1.18}
 const latin=w=>/^[\x20-\x7e]*$/.test(w);
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const state=()=>Object.fromEntries([...ids.map(i=>[i,$(i).value]),['seed',seed],['v',3]]);
+const state=()=>Object.fromEntries([...ids.map(i=>[i,$(i).value]),['seed',seed],['v',4]]);
 const mc=document.createElement('canvas').getContext('2d');
 const K={Pen1:1,Pen2:.92,Pen3:1,Pen4:1.12,Pen5:.88,Pen6:1.02,Pen7:.98},slant={Pen1:.14,Pen5:.17,Pen6:.03,Pen7:.12},joined=h=>h==='Pen2'||h==='Pen4',segs=(w,h)=>/^\(?[IVX]{2,}\W*$/.test(w)?[[w,'Pen5']]:w.split(/([I0])/).filter(Boolean).map(t=>[t,t==='I'||t==='0'?'Pen5':h]);
-const face=h=>h==='own'?'Pen1':h;
-function adv(c,s,h){if(h==='own'&&own[c])return own[c].w*s*.0057+s*.13;mc.font=`${s*K[face(h)]}px ${face(h)},Kalam,cursive`;return mc.measureText(c).width*.965}
+const face=h=>h==='own'?'Pen1':h==='Pen8'?'Pen5':h;
+function adv(c,s,h){if(h==='Pen8'&&NEAT[c])return NEAT[c][0]*s*.0057+s*.155;if(h==='own'&&own[c])return own[c].w*s*.0057+s*.13;mc.font=`${s*K[face(h)]}px ${face(h)},Kalam,cursive`;return mc.measureText(c).width*.965}
 function wid(w,s,h){if(joined(h)&&latin(w)){return segs(w,h).reduce((a,[t,f])=>{mc.font=`${s*K[f]}px ${f}`;return a+mc.measureText(t).width},0)}if(!latin(w)){mc.font=`${s}px Kalam,cursive`;return mc.measureText(w).width}return[...w].reduce((a,c)=>a+adv(c,s,h),0)}
 function answers(o){const out=[{num:o.num,text:''}];for(const l of o.text.split('\n')){const m=/^[\s*#]*ans(?:wer)?[\s:.\-]*(\d+)[\s:.\-)*]*$/i.exec(l);if(m){if(out.at(-1).text.trim())out.push({num:m[1].padStart(2,'0'),text:''});else out.at(-1).num=m[1].padStart(2,'0')}else out.at(-1).text+=l+'\n'}return out}
 const layout=o=>answers(o).flatMap(a=>lay({...o,...a}));
 function lay(o){
- const{GAP,TOP,END,L,R,k}=geo(o.paper),pages=[[]],s=o.size*k,side=o.paper!=='spiral';let y=TOP,h=o.hand;
+ const{GAP,TOP,END,L,R,k}=geo(o.paper),pages=[[]],s=o.size*k,real=o.paper==='real',notes=real||o.paper==='notes',side=o.paper!=='spiral'&&!notes;const RED=real?'#1c1c22':'#c4222b';let y=TOP,h=o.hand;
  const nl=()=>{y+=GAP;if(y>END){pages.push([]);y=TOP}};
- const add=(w,x,z,b)=>pages.at(-1).push({w,x,y:y-5*k,s:z,b});
- if(o.num.trim()){const a='Ans:-'+o.num.trim(),z=side?Math.min(s,s*140/wid(a,s,h)):s*1.16;add(a,side?16:95,z,1);if(!side)nl()}
+ const add=(w,x,z,b,c)=>pages.at(-1).push({w,x,y:y-(notes?5:5*k),s:z,b,c});
+ if(o.num.trim()){const a='Ans:-'+o.num.trim(),z=side?Math.min(s,s*140/wid(a,s,h)):notes?s*1.1:s*1.16;add(a,side?16:notes?L:95,z,1,notes&&RED);if(!side)nl()}
  let ps=clean(o.text).split(/\n+/).map(p=>p.trim()).filter(Boolean);
- if(ps.length>1&&ps[0].length<70&&!/[.,;]$/.test(ps[0])){
-  const z=s*1.14,sp=z*.34,lines=[[]];let x=0;
+ if(ps.length>1&&ps[0].length<70&&!/[.,;]$/.test(ps[0])&&!(notes&&/:-?$/.test(ps[0]))){
+  const z=s*(notes?1.3:1.14),sp=z*.34,lines=[[]];let x=0;
   for(const w of ps.shift().split(/\s+/)){const q=wid(w,z,h);if(x+q>R-L-20&&x){lines.push([]);x=0}lines.at(-1).push([w,q]);x+=q+sp}
-  for(const l of lines){const t=l.reduce((a,v)=>a+v[1]+sp,-sp);let x=L+(R-L-t)/2;pages.at(-1).push({u:1,x:x-8,x2:x+t+8,y:y+8});for(const[w,q]of l){add(w,x,z,1);x+=q+sp}nl()}
+  for(const l of lines){const t=l.reduce((a,v)=>a+v[1]+sp,-sp);let x=L+(R-L-t)/2;pages.at(-1).push({u:1,x:x-8,x2:x+t+8,y:y+(notes?6:8)});for(const[w,q]of l){add(w,x,z,1);x+=q+sp}nl()}
  }
  const r=rng(seed+99);
- for(const p of ps){let x=L+(/^([-\d(]|[a-z]\))/i.test(p)&&!/^\w{3}/.test(p)?0:60),fresh=true;
+ let was=false,after=false;for(let p of ps){let col,b,ind=0;
+  if(notes){const lab=/^(\([a-z\d]{1,3}\)|[a-z\d]{1,2}[.)])\s+/i.exec(p),dot=/^-\s+/.exec(p),sub=p.length<60&&/:-?$/.test(p);if(sub&&was)nl();was=true;const first=after&&!dot&&!sub;after=sub;
+   if(dot){pages.at(-1).push({dot:1,x:66,y:y-18});p=p.slice(dot[0].length)}
+   if(lab&&!real){const z=Math.min(s,s*82/wid(lab[1],s,h));add(lab[1],14,z,0,sub&&RED);p=p.slice(lab[0].length)}
+   if(sub){col=RED;p=p.replace(/\s*:-?$/,' :-');pages.at(-1).push({u:1,x:L-6,x2:Math.min(R,L+wid(p,s,h)+s*.3),y:y+5,c:RED})}if(real&&first)ind=R*.26}
+  let x=L+ind+(notes||/^([-\d(]|[a-z]\))/i.test(p)&&!/^\w{3}/.test(p)?0:60),fresh=true;
   for(let w of p.split(/\s+/)){
    let q=wid(w,s,h);
-   while(q>R-L){let c=[...w],n=c.length;while(n>1&&wid(c.slice(0,n).join(''),s,h)>R-x)n--;if(!fresh&&n<4){nl();x=L;fresh=true;continue}add(c.slice(0,n).join(''),x,s);w=c.slice(n).join('');nl();x=L;q=wid(w,s,h)}
+   while(q>R-L){let c=[...w],n=c.length;while(n>1&&wid(c.slice(0,n).join(''),s,h)>R-x)n--;if(!fresh&&n<4){nl();x=L;fresh=true;continue}add(c.slice(0,n).join(''),x,s,b,col);w=c.slice(n).join('');nl();x=L;q=wid(w,s,h)}
    if(!w)continue;
-   if(x+q>R&&!fresh){nl();x=L+(r()-.5)*2*o.mess}
-   add(w,x,s);x+=q+s*(.36+r()*.016*o.mess);fresh=false}
+   if(x+q>R&&!fresh){nl();x=L+(r()-.5)*(notes?.7:2)*o.mess}
+   add(w,x,s,b,col);x+=q+s*((h==='Pen8'?.42:.36)+r()*.016*o.mess);fresh=false}
   nl()}
  while(pages.length>1&&!pages.at(-1).length)pages.pop();
  return pages}
 // bend the ink a little everywhere, so no two letters come out the same, and vary pen pressure
-function warp(g,w,h,r,m){
- const im=g.getImageData(0,0,w,h),d=im.data,A=new Uint8Array(w*h);let ri=0,gi=0,bi=0,best=0;
- for(let i=0,j=3;i<A.length;i++,j+=4){A[i]=d[j];if(d[j]>best){best=d[j];ri=d[j-3];gi=d[j-2];bi=d[j-1]}}
+function warp(g,w,h,r,m,neat){
+ const im=g.getImageData(0,0,w,h),d=im.data,C=new Uint32Array(d.slice().buffer),A=new Uint8Array(w*h);
+ for(let i=0,j=3;i<A.length;i++,j+=4){A[i]=d[j]}
  const grid=(c)=>{const n=Math.ceil(w/c)+2,k=Math.ceil(h/c)+2,v=new Float32Array(n*k);for(let i=0;i<v.length;i++)v[i]=r()*2-1;
   return(y,out)=>{const Y=y/c|0,f=y/c-Y,fy=f*f*(3-2*f);for(let x=0;x<w;x++){const X=x/c|0,e=x/c-X,fx=e*e*(3-2*e),p=Y*n+X,a=v[p]+(v[p+1]-v[p])*fx,b=v[p+n]+(v[p+n+1]-v[p+n])*fx;out[x]=a+(b-a)*fy}}};
  const N=[grid(24),grid(24),grid(130),grid(60),grid(9)],B=N.map(()=>new Float32Array(w)),am=3.1*m,big=4*m;
  for(let y=0;y<h;y++){let ink=false;for(let q=Math.max(0,y-16);q<=Math.min(h-1,y+16)&&!ink;q+=4)for(let x=0,p=q*w;x<w;x+=2)if(A[p+x]){ink=true;break}
   if(!ink){d.fill(0,y*w*4,(y+1)*w*4);continue}
   N.forEach((f,i)=>f(y,B[i]));
-  for(let x=0,j=y*w*4;x<w;x++,j+=4){const sx=x+B[0][x]*am,sy=y+B[1][x]*am+B[2][x]*big,X=Math.floor(sx),Y=Math.floor(sy);let a=0;
-   if(X>=0&&Y>=0&&X<w-1&&Y<h-1){const p=Y*w+X,fx=sx-X,fy=sy-Y;a=(A[p]*(1-fx)+A[p+1]*fx)*(1-fy)+(A[p+w]*(1-fx)+A[p+w+1]*fx)*fy}
-   if(a){d[j]=ri;d[j+1]=gi;d[j+2]=bi;d[j+3]=Math.min(255,a*(.9+.16*B[3][x]+.12*B[4][x]))}else d[j+3]=0}}
+  for(let x=0,j=y*w*4;x<w;x++,j+=4){const sx=x+B[0][x]*am,sy=y+B[1][x]*am+B[2][x]*big,X=Math.floor(sx),Y=Math.floor(sy);let a=0,q=0;
+   if(X>=0&&Y>=0&&X<w-1&&Y<h-1){const p=Y*w+X,fx=sx-X,fy=sy-Y;q=p;for(const e of[p+1,p+w,p+w+1])if(A[e]>A[q])q=e;a=(A[p]*(1-fx)+A[p+1]*fx)*(1-fy)+(A[p+w]*(1-fx)+A[p+w+1]*fx)*fy}
+   if(a){const v=C[q];d[j]=v&255;d[j+1]=v>>8&255;d[j+2]=v>>16&255;d[j+3]=Math.min(255,a*(neat?1.02+.07*B[3][x]+.05*B[4][x]:.9+.16*B[3][x]+.12*B[4][x]))}else d[j+3]=0}}
  g.putImageData(im,0,0)}
 function ruled(g,H,o,pi){
  g.strokeStyle='#4b4b50';g.lineWidth=2;const l=(...p)=>{g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()};
@@ -146,38 +160,46 @@ function ruled(g,H,o,pi){
  const n=parseInt(o.pno,10),d=/^(\d+)-(\d+)-(\d+)$/.exec(o.date||'');
  if(!d){l(1008,103,1018,83);l(1052,103,1062,83)}
  g.fillStyle=o.ink;if(n)pen(g,String(n+pi),1046,62,28,o);if(d)pen(g,`${+d[3]}/${+d[2]}/${d[1].slice(2)}`,984,104,26,o)}
-function pen(g,t,x,y,s,o){for(const c of t){const O=o.hand==='own'&&own[c];if(O){g.save();g.translate(x,y);g.strokeStyle=o.ink;g.lineWidth=2;g.lineCap=g.lineJoin='round';const z=s*.0057;for(const q of O.s){g.beginPath();q.forEach(p=>g.lineTo(p[0]*z,p[1]*z));if(q.length<2)g.lineTo(q[0][0]*z+.1,q[0][1]*z);g.stroke()}g.restore()}else{g.font=`${s}px ${face(o.hand)},Kalam`;g.fillText(c,x,y)}x+=adv(c,s,o.hand)}}
+function realRule(g,H,o,pi,ly){g.strokeStyle='#c98a92';g.lineWidth=2;g.beginPath();g.moveTo(112,0);g.quadraticCurveTo(106,H/2,110,H);g.stroke();
+ g.strokeStyle='#8d90a6';g.lineWidth=2;g.beginPath();for(let x=0;x<=W;x+=20)g.lineTo(x,ly(x,138));g.stroke();
+ let q=g.createLinearGradient(0,0,90,0);q.addColorStop(0,'#0003');q.addColorStop(.4,'#0001');q.addColorStop(1,'#0000');g.fillStyle=q;g.fillRect(0,0,90,H);
+ g.fillStyle=o.ink;const n=parseInt(o.pno,10),d=/^(\d+)-(\d+)-(\d+)$/.exec(o.date||'');if(n)pen(g,String(n+pi),1130,92,42,o);if(d)pen(g,`${+d[3]}/${+d[2]}/${d[1].slice(2)}`,880,92,34,o)}
+function redRule(g,H,o,pi){g.strokeStyle='#cf4046';g.lineWidth=2.4;const l=(...p)=>{g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()};
+ for(const y of[150,158])l(0,y,W,y);for(const x of[104,112])l(x,0,x,H);g.fillStyle='#cf4046';g.font='700 19px Hind,sans-serif';g.fillText('Date',900,84);g.fillText('Page',900,122);l(948,86,1160,86);l(948,124,1160,124);
+ const n=parseInt(o.pno,10),d=/^(\d+)-(\d+)-(\d+)$/.exec(o.date||'');if(!d){l(1012,86,1012,68);l(1074,86,1074,68)}g.fillStyle=o.ink;if(n)pen(g,String(n+pi),1030,119,30,o);if(d)pen(g,`${+d[3]}/${+d[2]}/${d[1].slice(2)}`,964,81,28,o)}
+function pen(g,t,x,y,s,o){for(const c of t){if(o.hand==='Pen8'&&NEAT[c]){const z=s*.0057;g.save();g.translate(x,y);g.scale(z,z);g.strokeStyle=o.ink;g.lineWidth=2/z;g.lineCap=g.lineJoin='round';g.stroke(NEAT[c].p);g.restore();x+=adv(c,s,o.hand);continue}const O=o.hand==='own'&&own[c];if(O){g.save();g.translate(x,y);g.strokeStyle=o.ink;g.lineWidth=2;g.lineCap=g.lineJoin='round';const z=s*.0057;for(const q of O.s){g.beginPath();q.forEach(p=>g.lineTo(p[0]*z,p[1]*z));if(q.length<2)g.lineTo(q[0][0]*z+.1,q[0][1]*z);g.stroke()}g.restore()}else{g.font=`${s}px ${face(o.hand)},Kalam`;g.fillText(c,x,y)}x+=adv(c,s,o.hand)}}
 function draw(items,o,pi){
- const c=document.createElement('canvas');const{H,GAP,TOP,END,k:gk}=geo(o.paper),copy=o.paper==='copy';c.width=W*Z;c.height=H*Z;const g=c.getContext('2d');g.scale(Z,Z);const r=rng(seed*31+pi*977+1),m=o.mess/10,u=(a,b)=>a+(b-a)*r();
+ const c=document.createElement('canvas');const{H,GAP,TOP,END,k:gk}=geo(o.paper),real=o.paper==='real',notes=real||o.paper==='notes',copy=!real&&notes||o.paper==='copy',INK=notes&&o.ink==='#22222a'?'#1d1d24':o.ink;c.width=W*Z;c.height=H*Z;const g=c.getContext('2d');g.scale(Z,Z);const r=rng(seed*31+pi*977+1),m=o.mess/10*(o.hand==='Pen8'?.7:1),u=(a,b)=>a+(b-a)*r();
  const ly=(x,y)=>copy?y:y+5*x/W+4*Math.sin(x/420+1);
- g.fillStyle=copy?'#fdfdfc':'#e6dfd9';g.fillRect(0,0,W,H);
- g.strokeStyle=copy?'#6db3d3':'#777380';g.lineWidth=copy?2:1.6;const spiral=o.paper==='spiral';
+ g.fillStyle=copy?'#fdfdfc':real?'#ebe8e4':'#e6dfd9';g.fillRect(0,0,W,H);
+ g.strokeStyle=real?'#8d90a6':notes?'#8b8b94':copy?'#6db3d3':'#777380';g.lineWidth=copy?2:1.6;const spiral=o.paper==='spiral';
  for(let y=TOP;y<(copy?END:H);y+=GAP){g.beginPath();for(let x=spiral?70:0;x<=W+20;x+=20)g.lineTo(x,ly(x,y));g.stroke()}
- if(copy)ruled(g,H,o,pi);else if(!spiral){g.strokeStyle='#c4595c';g.lineWidth=2.5;g.beginPath();g.moveTo(168,0);g.lineTo(164,H);g.stroke()}
+ if(real)realRule(g,H,o,pi,ly);else if(notes)redRule(g,H,o,pi);else if(copy)ruled(g,H,o,pi);else if(!spiral){g.strokeStyle='#c4595c';g.lineWidth=2.5;g.beginPath();g.moveTo(168,0);g.lineTo(164,H);g.stroke()}
  const page=g,ic=document.createElement('canvas');ic.width=c.width;ic.height=c.height;
  {const g=ic.getContext('2d',{willReadFrequently:true});g.scale(Z,Z);g.fillStyle=g.strokeStyle=o.ink;g.lineCap=g.lineJoin='round';g.textBaseline='alphabetic';
  for(const t of items){
-  if(t.u){g.lineWidth=3;g.globalAlpha=.9;g.beginPath();for(let x=t.x;x<=t.x2;x+=10)g.lineTo(x,ly(x,t.y)+2*m*gk*Math.sin(x/90));g.stroke();continue}
+  g.fillStyle=g.strokeStyle=t.c||INK;if(t.dot){g.fillStyle=real?INK:'#c4222b';g.globalAlpha=1;g.beginPath();g.ellipse(t.x,t.y,5,5,0,0,7);g.fill();continue}
+  if(t.u){g.lineWidth=notes?2.4:3;g.globalAlpha=.9;g.beginPath();for(let x=t.x;x<=t.x2;x+=10)g.lineTo(x,ly(x,t.y)+2*m*gk*Math.sin(x/90));g.stroke();continue}
   const sh=(slant[face(o.hand)]??.04)+u(-.06,.06)*m,dr=u(-.03,.014)*m;let x=t.x;
   if(!latin(t.w)){g.save();g.globalAlpha=.92;g.translate(x,ly(x,t.y));g.rotate(dr);g.font=`${t.s}px Kalam,cursive`;g.fillText(t.w,0,0);if(t.b)g.fillText(t.w,1.2,0);g.restore();continue}
   if(joined(o.hand)){g.save();g.globalAlpha=u(.88,1);g.translate(x,ly(x,t.y)+u(-2,2)*m*gk);g.rotate(dr*.7);g.transform(1+u(-.03,.02)*m,0,u(-.09,.07)*m,1+u(-.06,.05)*m,0,0);let q=0;for(const[v,f]of segs(t.w,o.hand)){g.font=`${t.s*K[f]}px ${f}`;g.fillText(v,q,0);if(t.b){g.lineWidth=1;g.strokeText(v,q,0)}q+=g.measureText(v).width}g.restore();continue}
-  for(const ch of t.w){const a=adv(ch,t.s,o.hand),k=1+u(-.04,.04)*m,O=o.hand==='own'&&own[ch];
-   g.save();g.globalAlpha=u(.82,.97);g.translate(x,ly(x,t.y)+dr*(x-t.x)+u(-1.5,1.5)*m*gk);g.rotate(u(-.045,.045)*m);
-   g.transform(k,0,-(O?u(-.03,.05)*m:sh),k,0,0);
-   if(O){const z=t.s*.0057;g.lineWidth=(t.b?4:2.7)*(gk<1?.85:1);for(const q of O.s){g.beginPath();g.moveTo(q[0][0]*z,q[0][1]*z);if(q.length<2)g.lineTo(q[0][0]*z+.1,q[0][1]*z);for(let i=1;i<q.length-1;i++)g.quadraticCurveTo(q[i][0]*z,q[i][1]*z,(q[i][0]+q[i+1][0])/2*z,(q[i][1]+q[i+1][1])/2*z);const e=q.at(-1);g.lineTo(e[0]*z,e[1]*z);g.stroke()}}
+  for(const ch of t.w){const a=adv(ch,t.s,o.hand),k=1+u(-.04,.04)*m,O=o.hand==='own'&&own[ch],Q=o.hand==='Pen8'&&NEAT[ch];
+   g.save();g.globalAlpha=Q?1:u(.82,.97);g.translate(x,ly(x,t.y)+dr*(x-t.x)+u(-1.5,1.5)*m*gk);g.rotate(u(-.045,.045)*m);
+   g.transform(k,0,-(O||Q?u(-.03,.05)*m:sh),k,0,0);
+   if(Q){const z=t.s*.0057;g.scale(z,z);g.lineWidth=(t.b?3.1:2.4)/z;g.stroke(Q.p)}else if(O){const z=t.s*.0057;g.lineWidth=(t.b?4:2.7)*(gk<1?.85:1);for(const q of O.s){g.beginPath();g.moveTo(q[0][0]*z,q[0][1]*z);if(q.length<2)g.lineTo(q[0][0]*z+.1,q[0][1]*z);for(let i=1;i<q.length-1;i++)g.quadraticCurveTo(q[i][0]*z,q[i][1]*z,(q[i][0]+q[i+1][0])/2*z,(q[i][1]+q[i+1][1])/2*z);const e=q.at(-1);g.lineTo(e[0]*z,e[1]*z);g.stroke()}}
    else{g.font=`${t.s*K[face(o.hand)]}px ${face(o.hand)},Kalam,cursive`;g.fillText(ch,0,0);if(t.b){g.lineWidth=1.3;g.strokeText(ch,0,0)}}
    g.restore();x+=a*(1+u(-.025,.02)*m)}
  }
- warp(g,ic.width,ic.height,r,m)}
+ warp(g,ic.width,ic.height,r,m,o.hand==='Pen8')}
  page.drawImage(ic,0,0,W,H);g.globalAlpha=1;
  if(spiral)for(let y=40;y<H+30;y+=73){g.fillStyle='#463e3c';g.beginPath();g.ellipse(65,y,15,14,0,0,7);g.fill();g.strokeStyle='#1c1b1e';g.lineWidth=11;g.beginPath();g.ellipse(4,y-1,58,21,0,3.5,6.9);g.stroke();g.strokeStyle='#77767c';g.lineWidth=2.5;g.beginPath();g.ellipse(4,y-4,58,21,0,4.5,5.8);g.stroke()}
- if(!copy){let q=g.createLinearGradient(0,0,W,H);q.addColorStop(0,'#fff3');q.addColorStop(.5,'#0000');q.addColorStop(1,'#0003');g.fillStyle=q;g.fillRect(0,0,W,H);
+ if(!copy&&!real){let q=g.createLinearGradient(0,0,W,H);q.addColorStop(0,'#fff3');q.addColorStop(.5,'#0000');q.addColorStop(1,'#0003');g.fillStyle=q;g.fillRect(0,0,W,H);
  q=g.createLinearGradient(0,0,170,0);q.addColorStop(0,'#0002');q.addColorStop(1,'#0000');g.fillStyle=q;g.fillRect(0,0,170,H)}
  if(!copy){const n=document.createElement('canvas');n.width=n.height=200;const ng=n.getContext('2d'),d=ng.createImageData(200,200);for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=r()<.5?0:255;d.data[i+3]=r()*14}ng.putImageData(d,0,0);g.fillStyle=g.createPattern(n,'repeat');g.fillRect(0,0,W,H)}
  return new Promise(z=>c.toBlob(z,'image/jpeg',.93))}
 const fname=i=>`Answer_${($('num').value.trim()||'page').replace(/[^\w-]/g,'')||'page'}_page_${i+1}.jpg`;
 async function render(){
- const me=++run,o=state();$('top').hidden=o.paper!=='copy';put('hw-draft',o);window.claude?.hot?.snapshot?.(state);
+ const me=++run,o=state();$('top').hidden=!['copy','notes','real'].includes(o.paper);put('hw-draft',o);window.claude?.hot?.snapshot?.(state);
  try{await Promise.all([document.fonts.load(`40px ${face(o.hand)}`),document.fonts.load('40px Pen5'),document.fonts.load('40px Kalam',o.text||'a')])}catch{}
  const ps=layout(o),out=[];for(let i=0;i<ps.length;i++){out.push(await draw(ps[i],o,i));if(me!==run)return}
  blobs=out;$('count').textContent=out.length>1?`${out.length} pages tayyar`:'Page tayyar';
@@ -218,7 +240,7 @@ $('ok').onclick=()=>{const xs=strokes.flat().map(p=>p[0]),x=Math.min(...xs);own[
 $('bak').onclick=()=>file('meri_handwriting.json',new Blob([JSON.stringify(own)],{type:'application/json'}));
 $('load').onclick=()=>$('file').click();
 $('file').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text()),k={};for(const c of CH){const v=j[c];if(v&&isFinite(v.x)&&isFinite(v.w)&&v.s?.length&&v.s.every(s=>s.length&&s.every(p=>isFinite(p[0])&&isFinite(p[1]))))k[c]=v}if(!Object.keys(k).length)throw 0;own=k;put('hw-letters',own);$('hand').value='own';pick('a');render()}catch{$('prog').textContent='Ye file sahi backup nahi hai'}e.target.value=''};
-function start(d){own=get('hw-letters',{});const s=d?.num!==undefined?d:get('hw-draft',null);$('text').value=SAMPLE;if(s){for(const i of ids)if(s[i]!==undefined)$(i).value=s[i];seed=s.seed??7;if(s.pno===undefined)$('paper').value='copy';if(s.v!==3&&s.hand!=='own')$('hand').value='Pen5'}pick(CH.find(c=>!own[c])||'a');document.fonts.load('40px Pen1').then(pad,()=>{});render()}
+function start(d){own=get('hw-letters',{});const s=d?.num!==undefined?d:get('hw-draft',null);$('text').value=SAMPLE;if(s){for(const i of ids)if(s[i]!==undefined)$(i).value=s[i];seed=s.seed??7;if(s.v!==4){$('paper').value='real';if(s.hand!=='own')$('hand').value='Pen8'}}pick(CH.find(c=>!own[c])||'a');document.fonts.load('40px Pen1').then(pad,()=>{});render()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 window.claude?.use?.('downloads').then(d=>dl=d,()=>{});
 }
