@@ -45,6 +45,8 @@ figcaption{display:flex;justify-content:space-between;align-items:center;margin-
 <div><h1>Handwriting page maker</h1><p class="soft">Answer number aur text daalo, page apne aap likh jayega.</p></div>
 <label>Answer number<input id="num" inputmode="numeric" maxlength="6" value="01"></label>
 <label>Answer<textarea id="text" placeholder="Yahan answer paste karo. Pehli line title ban jayegi."></textarea></label>
+<div class="row"><button id="brk">Yahan se naya page</button><label>Har answer kitne page ka<select id="pc"><option value="">Apne aap</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label></div>
+<p id="fit" role="status" class="soft"></p>
 <p class="soft">Heading ke end mein <b>:-</b> lagao, jaise <b>(i) Introduction :-</b></p>
 <p class="soft">Kai answer ek saath: har answer se pehle alag line mein <b>Ans 2</b>, <b>Ans 3</b> likho. Sab ek hi PDF mein aayenge.</p>
 <div class="row"><button class="go" id="pdf">PDF download karo</button><button id="save">Images download karo</button><button id="next">Agla answer</button><button id="clear">Text hatao</button></div>
@@ -52,7 +54,7 @@ figcaption{display:flex;justify-content:space-between;align-items:center;margin-
 <div class="row">
 <label>Likhai<select id="hand"><option value="own">Meri apni</option><option value="Pen8" selected>Saaf notes</option><option value="Pen5">Student</option><option value="Pen6">Tez likhai</option><option value="Pen7">Patli likhai</option><option value="Pen4">Judi hui</option><option value="Pen1">Tirchhi</option><option value="Pen2">Cursive</option><option value="Pen3">Seedhi</option></select></label>
 <label>Pen<select id="ink"><option value="#26285a">Neeli</option><option value="#22222a">Kaali</option></select></label>
-<label>Page<select id="paper"><option value="real" selected>Asli copy photo</option><option value="notes">Laal margin notes</option><option value="copy">Copy wala</option><option value="spiral">Spiral</option><option value="margin">Margin wala</option></select></label>
+<label>Page<select id="paper"><option value="real" selected>Asli copy</option><option value="notes">Laal margin notes</option><option value="copy">Copy wala</option><option value="spiral">Spiral</option><option value="margin">Margin wala</option></select></label>
 </div>
 <div class="row">
 <label>Likhai ka size<input type="range" id="size" min="34" max="54" value="42"></label>
@@ -82,7 +84,8 @@ figcaption{display:flex;justify-content:space-between;align-items:center;margin-
 </section>
 <script>
 {
-const $=i=>document.getElementById(i),W=1240,Z=1.5,ids=['num','text','hand','ink','paper','size','mess','pno','date'];
+const $=i=>document.getElementById(i),W=1240,Z=1.5,ids=['num','text','hand','ink','paper','size','mess','pno','date','pc'];
+let fitNote='';
 const geo=p=>p==='real'?{H:1754,GAP:52,TOP:190,END:1735,L:128,R:1212,k:.84}:p==='notes'?{H:1754,GAP:50,TOP:206,END:1712,L:130,R:1216,k:.8}:p==='copy'?{H:1754,GAP:56,TOP:204,END:1665,L:200,R:1212,k:.78}:{H:1900,GAP:74,TOP:190,END:1892,L:p==='margin'?190:150,R:W-28,k:1};
 const CH=[...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;-()\'"?!/&'];
 const SAMPLE=`(i) Introduction :-
@@ -110,9 +113,14 @@ const face=h=>h==='own'?'Pen1':h==='Pen8'?'Pen5':h;
 function adv(c,s,h){if(h==='Pen8'&&NEAT[c])return NEAT[c][0]*s*.0057+s*.155;if(h==='own'&&own[c])return own[c].w*s*.0057+s*.13;mc.font=`${s*K[face(h)]}px ${face(h)},Kalam,cursive`;return mc.measureText(c).width*.965}
 function wid(w,s,h){if(joined(h)&&latin(w)){return segs(w,h).reduce((a,[t,f])=>{mc.font=`${s*K[f]}px ${f}`;return a+mc.measureText(t).width},0)}if(!latin(w)){mc.font=`${s}px Kalam,cursive`;return mc.measureText(w).width}return[...w].reduce((a,c)=>a+adv(c,s,h),0)}
 function answers(o){const out=[{num:o.num,text:''}];for(const l of o.text.split('\n')){const m=/^[\s*#]*ans(?:wer)?[\s:.\-]*(\d+)[\s:.\-)*]*$/i.exec(l);if(m){if(out.at(-1).text.trim())out.push({num:m[1].padStart(2,'0'),text:''});else out.at(-1).num=m[1].padStart(2,'0')}else out.at(-1).text+=l+'\n'}return out}
-const layout=o=>answers(o).flatMap(a=>lay({...o,...a}));
+// a chosen page count is reached by changing the letter size, separately for each answer
+const layout=o=>{const N=+o.pc;fitNote='';return answers(o).flatMap(a=>{const q={...o,...a};if(!N||!a.text.trim())return lay(q);
+ let p;let z=60;for(;z>=26;z--){p=lay({...q,size:z});if(p.length<=N)break}
+ // still too few pages: put fewer lines on each one, so the text is spread evenly
+ if(p.length<N){const t=lay({...q,size:52}),g=geo(o.paper);p=t;for(let n=Math.floor((g.END-g.TOP)/g.GAP);n>0;n--){const e=lay({...q,size:52,lines:n});if(e.length>N)break;p=e}}
+ const who=a.num.trim()?`Ans ${a.num.trim()}: `:'';if(p.length<N)fitNote+=`${who}text kam hai, isliye ${p.length} page bana. `;if(p.length>N)fitNote+=`${who}text zyada hai, kam se kam ${p.length} page lagenge. `;return p})};
 function lay(o){
- const{GAP,TOP,END,L,R,k}=geo(o.paper),pages=[[]],s=o.size*k,real=o.paper==='real',notes=real||o.paper==='notes',side=o.paper!=='spiral'&&!notes;const RED=real?'#1c1c22':'#c4222b';let y=TOP,h=o.hand;
+ const{GAP,TOP,END:foot,L,R,k}=geo(o.paper),END=o.lines?TOP+GAP*(o.lines-1)+1:foot,pages=[[]],s=o.size*k,real=o.paper==='real',notes=real||o.paper==='notes',side=o.paper!=='spiral'&&!notes;const RED=real?'#1c1c22':'#c4222b';let y=TOP,h=o.hand;
  const nl=()=>{y+=GAP;if(y>END){pages.push([]);y=TOP}};
  const add=(w,x,z,b,c)=>pages.at(-1).push({w,x,y:y-(notes?5:5*k),s:z,b,c});
  if(o.num.trim()){const a='Ans:-'+o.num.trim(),z=side?Math.min(s,s*140/wid(a,s,h)):notes?s*1.1:s*1.16;add(a,side?16:notes?L:95,z,1,notes&&RED);if(!side)nl()}
@@ -123,7 +131,7 @@ function lay(o){
   for(const l of lines){const t=l.reduce((a,v)=>a+v[1]+sp,-sp);let x=L+(R-L-t)/2;pages.at(-1).push({u:1,x:x-8,x2:x+t+8,y:y+(notes?6:8)});for(const[w,q]of l){add(w,x,z,1);x+=q+sp}nl()}
  }
  const r=rng(seed+99);
- let was=false,after=false,gap=false;for(let p of ps){if(!p){if(pages.at(-1).length)nl();gap=true;continue}let col,b,ind=0;
+ let was=false,after=false,gap=false;for(let p of ps){if(/^\[\s*naya\s*page\s*\]$/i.test(p)){if(pages.at(-1).length){pages.push([]);y=TOP}gap=true;continue}if(!p){if(pages.at(-1).length)nl();gap=true;continue}let col,b,ind=0;
   if(notes){const lab=/^(\([a-z\d]{1,3}\)|[a-z\d]{1,2}[.)])\s+/i.exec(p),dot=/^-\s+/.exec(p),sub=p.length<60&&/:-?$/.test(p);if(sub&&was&&!gap)nl();was=true;const first=after&&!dot&&!sub;after=sub;
    if(dot){pages.at(-1).push({dot:1,x:66,y:y-18});p=p.slice(dot[0].length)}
    if(lab&&!real){const z=Math.min(s,s*82/wid(lab[1],s,h));add(lab[1],14,z,0,sub&&RED);p=p.slice(lab[0].length)}
@@ -201,7 +209,7 @@ const fname=i=>`Answer_${($('num').value.trim()||'page').replace(/[^\w-]/g,'')||
 async function render(){
  const me=++run,o=state();$('top').hidden=!['copy','notes','real'].includes(o.paper);put('hw-draft',o);window.claude?.hot?.snapshot?.(state);
  try{await Promise.all([document.fonts.load(`40px ${face(o.hand)}`),document.fonts.load('40px Pen5'),document.fonts.load('40px Kalam',o.text||'a')])}catch{}
- const ps=layout(o),out=[];for(let i=0;i<ps.length;i++){out.push(await draw(ps[i],o,i));if(me!==run)return}
+ const ps=layout(o),out=[];$('fit').textContent=fitNote;$('fit').hidden=!fitNote;$('size').disabled=!!o.pc;for(let i=0;i<ps.length;i++){out.push(await draw(ps[i],o,i));if(me!==run)return}
  blobs=out;$('count').textContent=out.length>1?`${out.length} pages tayyar`:'Page tayyar';
  for(const im of $('pages').querySelectorAll('img'))URL.revokeObjectURL(im.src);
  $('pages').replaceChildren(...out.map((b,i)=>{const f=document.createElement('figure'),im=new Image,c=document.createElement('figcaption'),s=document.createElement('span'),k=document.createElement('button');im.width=W;im.height=geo(o.paper).H;im.style.height='auto';im.src=URL.createObjectURL(b);im.alt=`Handwritten page ${i+1}`;s.textContent=`Page ${i+1}`;k.textContent='Ye page download karo';k.onclick=()=>save([i]);c.append(s,k);f.append(im,c);return f}))}
@@ -222,6 +230,7 @@ $('pdf').onclick=async()=>{const b=$('pdf');b.disabled=true;say('PDF ban rahi ha
 $('next').onclick=()=>{const v=$('num').value,n=(parseInt(v,10)||0)+1;$('num').value=String(n).padStart(Math.max(2,v.length),'0');$('text').value='';say('Naya answer paste karo.');$('text').focus();render()};
 let undo=null;$('clear').onclick=()=>{const b=$('clear');if(undo!==null&&!$('text').value){$('text').value=undo;undo=null;b.textContent='Text hatao'}else{undo=$('text').value;$('text').value='';b.textContent='Text wapas lao'}render()};
 $('text').addEventListener('input',()=>{undo=null;$('clear').textContent='Text hatao'});
+$('brk').onclick=()=>{const t=$('text'),i=t.selectionEnd,v=t.value,a=i&&v[i-1]!=='\n'?'\n':'',b=v[i]==='\n'?'':'\n';t.setRangeText(`${a}[naya page]${b}`,i,i,'end');t.focus();t.dispatchEvent(new Event('input'))};
 $('again').onclick=()=>{seed=Math.random()*1e6|0;render()};
 for(const i of ids)$(i).addEventListener('input',later);
 // own letters: pad is 300 units, baseline at 200, capitals reach 60, small letters 110
